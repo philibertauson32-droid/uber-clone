@@ -60,6 +60,40 @@ jobs:
 
           echo "rounded_loading_button patched successfully"
 
+      - name: Configure Android signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        shell: bash
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ]; then
+            echo "Android signing secrets are missing"
+            exit 1
+          fi
+
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > uber_users_app/android/app/upload-keystore.jks
+
+          python3 - <<'PY'
+          import os
+
+          def escape_property(value):
+              return (value.replace("\\", "\\\\")
+                           .replace(":", "\\:")
+                           .replace("=", "\\=")
+                           .replace("#", "\\#")
+                           .replace("!", "\\!")
+                           .replace(" ", "\\ "))
+
+          with open("uber_users_app/android/key.properties", "w") as f:
+              f.write("storeFile=upload-keystore.jks\n")
+              f.write("storePassword=" + escape_property(os.environ["ANDROID_KEYSTORE_PASSWORD"]) + "\n")
+              f.write("keyPassword=" + escape_property(os.environ["ANDROID_KEYSTORE_PASSWORD"]) + "\n")
+              f.write("keyAlias=" + escape_property(os.environ["ANDROID_KEY_ALIAS"]) + "\n")
+          PY
+
+          echo "Android signing configured"
+
       - name: Build APK
         working-directory: uber_users_app
         run: flutter build apk --debug

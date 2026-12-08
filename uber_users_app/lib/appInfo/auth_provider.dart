@@ -329,44 +329,54 @@ class AuthenticationProvider extends ChangeNotifier {
   }
 
   // Google Sign-In method
-  Future<void> signInWithGoogle(
-      BuildContext context, VoidCallback onSuccess) async {
-    startGoogleLoading();
-    try {
-      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
 
-      if (googleUser == null) {
-        stopGoogleLoading();
-        return; // User canceled the sign-in
-      }
+Future<void> signInWithGoogle(
+    BuildContext context, VoidCallback onSuccess) async {
+  startGoogleLoading();
 
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
+  try {
+    final GoogleSignInAccount? googleUser =
+        await googleSignIn.signIn();
 
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      final UserCredential userCredential =
-          await firebaseAuth.signInWithCredential(credential);
-      final User? user = userCredential.user;
-
-      if (user != null) {
-        _uid = user.uid;
-        _isGoogleSignedIn = true;
-        notifyListeners();
-        // Handle any post sign-in logic here (e.g., saving user data)
-      }
-      onSuccess();
-
-      stopGoogleLoading();
-    } on FirebaseAuthException catch (e) {
-      stopGoogleLoading();
-      commonMethods.displaySnackBar(
-          e.message ?? "Failed to sign in with Google", context);
+    if (googleUser == null) {
+      return;
     }
+
+    final GoogleSignInAuthentication googleAuth =
+        await googleUser.authentication;
+
+    final credential = GoogleAuthProvider.credential(
+      accessToken: googleAuth.accessToken,
+      idToken: googleAuth.idToken,
+    );
+
+    final UserCredential userCredential =
+        await firebaseAuth.signInWithCredential(credential);
+
+    final User? user = userCredential.user;
+
+    if (user != null) {
+      _uid = user.uid;
+      _isGoogleSignedIn = true;
+      notifyListeners();
+      onSuccess();
+    }
+  } on FirebaseAuthException catch (e) {
+    commonMethods.displaySnackBar(
+      e.message ?? "Failed to sign in with Google",
+      context,
+    );
+  } catch (e) {
+    debugPrint("Google Sign-In Error: $e");
+    commonMethods.displaySnackBar(
+      "Google Sign-In failed: $e",
+      context,
+    );
+  } finally {
+    stopGoogleLoading();
   }
+}
+
 
   // Sign out method
   Future<void> signOut(BuildContext context) async {

@@ -18,16 +18,16 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController phoneController = TextEditingController();
 
-  Country selectedCountry = Country(
-    phoneCode: '92',
-    countryCode: 'PK',
+Country selectedCountry = Country(
+    phoneCode: '255',
+    countryCode: 'TZ',
     e164Sc: 0,
     geographic: true,
     level: 1,
-    name: 'Pakistan',
-    example: 'Pakistan',
-    displayName: 'Pakistan',
-    displayNameNoCountryCode: 'PK',
+    name: 'Tanzania',
+    example: '712345678',
+    displayName: 'Tanzania',
+    displayNameNoCountryCode: 'TZ',
     e164Key: '',
   );
 
@@ -78,7 +78,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   decoration: InputDecoration(
                     fillColor: Colors.grey,
                     counterText: '',
-                    hintText: '313 7426256',
+                    hintText: '712 345 678',
                     hintStyle: const TextStyle(
                       color: Colors.grey,
                       fontSize: 18,
@@ -314,32 +314,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  void sendPhoneNumber() {
-    final authRepo =
-        Provider.of<AuthenticationProvider>(context, listen: false);
-    String phoneNumber = phoneController.text.trim();
 
-    // Validate the phone number
-    if (phoneNumber.isEmpty ||
-        phoneNumber.length != 10 ||
-        !RegExp(r'^[3][0-9]{9}$').hasMatch(phoneNumber)) {
-      // Show error if the phone number is invalid
-      commonMethods.displaySnackBar(
-        "Please enter a valid mobile number.",
-        context,
-      );
-      return;
-    }
+void sendPhoneNumber() {
+  final authRepo =
+      Provider.of<AuthenticationProvider>(context, listen: false);
 
-    // Append country code
-    String fullPhoneNumber = '+${selectedCountry.phoneCode}$phoneNumber';
+  String phoneNumber = phoneController.text.trim();
 
-    // Proceed with phone number authentication
-    authRepo.signInWithPhone(
-      context: context,
-      phoneNumber: fullPhoneNumber,
-    );
+  if (selectedCountry.phoneCode == '255' &&
+      phoneNumber.startsWith('0')) {
+    phoneNumber = phoneNumber.substring(1);
   }
+
+  if (phoneNumber.length != 9 ||
+      !RegExp(r'^[1-9][0-9]{8}$').hasMatch(phoneNumber)) {
+    commonMethods.displaySnackBar(
+      "Please enter a valid mobile number.",
+      context,
+    );
+    return;
+  }
+
+  String fullPhoneNumber =
+      '+${selectedCountry.phoneCode}$phoneNumber';
+
+  authRepo.signInWithPhone(
+    context: context,
+    phoneNumber: fullPhoneNumber,
+  );
+}
 
   void navigate({required bool isSingedIn}) {
     if (isSingedIn) {
